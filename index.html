@@ -203,10 +203,10 @@ setInterval(function(){if(document.body.classList.contains('lock'))return;var h=
 var slugs=['first-date','your-birthday','my-birthday','ramadan','cinema','graduation','our-spot','random'];
 var exts=['jpg','jpeg','png','webp','JPG','JPEG','PNG','WEBP'];
 function tryPhoto(slug,n,cb){
-  var c=[];exts.forEach(function(e){c.push(slug+'-'+n+'.'+e);c.push(slug+' ('+n+').'+e)});
+  var c=[];['','photos/'].forEach(function(b){exts.forEach(function(e){c.push(b+slug+'-'+n+'.'+e);c.push(b+slug+' ('+n+').'+e)})});
   var i=0;(function next(){
     if(i>=c.length)return cb(null);
-    var t=new Image();t.onload=function(){cb(t.src)};t.onerror=next;t.src=encodeURI('photos/'+c[i++]);
+    var t=new Image();t.onload=function(){cb(t.src)};t.onerror=next;t.src=encodeURI(c[i++]);
   })();
 }
 document.querySelectorAll('.panel').forEach(function(p,k){
