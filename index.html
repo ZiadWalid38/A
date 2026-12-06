@@ -201,13 +201,22 @@ setInterval(function(){if(document.body.classList.contains('lock'))return;var h=
 <script>
 (function(){
 var slugs=['first-date','your-birthday','my-birthday','ramadan','cinema','graduation','our-spot','random'];
-var exts=['jpg','jpeg','png','webp','JPG','JPEG','PNG','WEBP'];
+var exts=['jpg','jpeg','png','webp','JPG'];
+function names(slug){
+  var sp=slug.replace(/-/g,' '),cap=function(x){return x.charAt(0).toUpperCase()+x.slice(1)},tc=function(x){return x.split(' ').map(cap).join(' ')};
+  var a=[slug,sp,cap(slug),cap(sp),tc(sp),tc(sp).replace(/ /g,'-')];
+  return a.filter(function(x,i){return a.indexOf(x)===i});
+}
 function tryPhoto(slug,n,cb){
-  var c=[];['','photos/'].forEach(function(b){exts.forEach(function(e){c.push(b+slug+'-'+n+'.'+e);c.push(b+slug+' ('+n+').'+e)})});
-  var i=0;(function next(){
-    if(i>=c.length)return cb(null);
-    var t=new Image();t.onload=function(){cb(t.src)};t.onerror=next;t.src=encodeURI(c[i++]);
-  })();
+  var c=[];
+  ['','photos/'].forEach(function(b){names(slug).forEach(function(nm){exts.forEach(function(e){['-'+n,' ('+n+')','('+n+')',' '+n,'_'+n].forEach(function(p){c.push(b+nm+p+'.'+e)})})})});
+  var done=false,fails=0;
+  c.forEach(function(u){
+    var t=new Image();
+    t.onload=function(){if(!done){done=true;cb(t.src)}};
+    t.onerror=function(){if(++fails===c.length&&!done){done=true;cb(null)}};
+    t.src=encodeURI(u);
+  });
 }
 document.querySelectorAll('.panel').forEach(function(p,k){
   var grid=p.querySelector('.grid'),addb=grid.querySelector('.add'),max=(k===7?80:25),miss=0;
