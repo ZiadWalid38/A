@@ -297,16 +297,28 @@ function seq(stages,n,cb){
 
 /* ---- shared ---- */
 function thumb(u){
-  if(!web)return encodeURI(u);
   return 'https://wsrv.nl/?w=560&q=70&output=jpg&url='+encodeURIComponent(new URL(encodeURI(u),location.href).href);
 }
-function add(grid,addb,u){
+var proxy=null,pw=[];
+function whenProxy(u,cb){
+  if(!web)return cb(false);
+  if(proxy!==null)return cb(proxy);
+  pw.push(cb);
+  if(pw.length>1)return;
+  var t=new Image(),done=false;
+  function fin(ok){if(done)return;done=true;proxy=ok;pw.splice(0).forEach(function(f){f(ok)})}
+  t.onload=function(){fin(true)};t.onerror=function(){fin(false)};
+  setTimeout(function(){fin(false)},5000);
+  t.src=thumb(u);
+}
+function add(grid,addb,u,end){
   var d=document.createElement('div');d.className='pol';d.style.setProperty('--r',(Math.random()*6-3).toFixed(1)+'deg');
   var im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.dataset.full=encodeURI(u);
-  im.onerror=function(){if(!im.dataset.fb){im.dataset.fb='1';im.src=encodeURI(u)}else{d.remove()}};
+  im.onload=function(){if(end)end()};
+  im.onerror=function(){if(!im.dataset.fb){im.dataset.fb='1';im.src=encodeURI(u)}else{d.remove();if(end)end()}};
   im.onclick=function(){openLb(grid,im)};
-  im.src=thumb(u);
   d.appendChild(im);grid.insertBefore(d,addb);
+  whenProxy(u,function(ok){im.src=ok?thumb(u):encodeURI(u)});
 }
 var panels=document.querySelectorAll('.panel'),tabs=document.querySelectorAll('.tab'),started={};
 function probe(k,grid,addb){
@@ -339,7 +351,14 @@ function probe(k,grid,addb){
 function load(k){
   var p=panels[k],grid=p.querySelector('.grid'),addb=grid.querySelector('.add');
   getMap(function(m){
-    if(m){(m[keyOf(slugs[k])]||[]).forEach(function(x){add(grid,addb,x.path)})}
+    if(m){
+      var arr=m[keyOf(slugs[k])]||[],left=arr.length,st=null;
+      if(left){
+        st=document.createElement('div');st.className='stat';st.style.cssText='text-align:center;color:var(--soft);margin:0 0 14px;font-size:14px';
+        st.textContent='Loading '+left+' photos…';grid.parentNode.insertBefore(st,grid);
+      }
+      arr.forEach(function(x){add(grid,addb,x.path,function(){if(--left<=0&&st){st.remove();st=null}else if(st){st.textContent='Loading '+left+' photos…'}})});
+    }
     else probe(k,grid,addb);
   });
 }
